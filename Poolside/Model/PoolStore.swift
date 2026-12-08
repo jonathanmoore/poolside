@@ -137,8 +137,10 @@ final class PoolStore {
         let onWiFi = network.map { $0.usesInterfaceType(.wifi) || $0.usesInterfaceType(.wiredEthernet) } ?? true
         if login.mode == .local && !onWiFi { throw SLError.notOnWiFi }
 
-        // Away from home there's no point looking on the local network. Go straight to Pentair.
-        if login.mode != .remote && onWiFi {
+        // On WiFi, always look for the adapter at home first. Pentair's server hands back the
+        // house's public address, and most home routers won't connect to that from inside.
+        // Off WiFi there's no point looking locally. Go straight to Pentair.
+        if onWiFi {
             phase = .connecting("Looking on your WiFi…")
             if !login.localHost.isEmpty {
                 do {
@@ -166,11 +168,20 @@ final class PoolStore {
 
         if login.mode != .local {
             phase = .connecting("Connecting through Pentair…")
-            let remote = try await SLDispatcher.locate(systemName: login.systemName)
-            guard remote.found, !remote.host.isEmpty else { throw SLError.remoteUnavailable }
-            let c = try await ScreenLogicClient.connect(host: remote.host, port: remote.port,
-                                                        password: password, timeout: 8)
-            return (c, .remote)
+            do {
+                let remote = try await SLDispatcher.locate(systemName: login.systemName)
+                guard remote.found, !remote.host.isEmpty else { throw SLError.remoteUnavailable }
+                let c = try await ScreenLogicClient.connect(host: remote.host, port: remote.port,
+                                                            password: password, timeout: 8)
+                return (c, .remote)
+            } catch SLError.loginFailed {
+                throw SLError.loginFailed
+            } catch {
+                // At home the remote route usually fails because the router won't loop back to
+                // its own public address. Say the useful part: the adapter wasn't found here.
+                guard onWiFi else { throw error }
+                throw SLError.notFoundOnWiFi(error.localizedDescription)
+            }
         }
 
         throw localError ?? SLError.notFound
@@ -204,7 +215,7 @@ final class PoolStore {
                 // Walked out of WiFi range. The home connection can hang for a while before it
                 // notices, so switch to Pentair's server now.
                 Task { await connect() }
-            } else if link == .remote && joinedWiFi && login?.mode == .auto {
+            } else if link == .remote && joinedWiFi {
                 // Got home. The local link is faster and doesn't depend on Pentair.
                 Task { await connect() }
             }
