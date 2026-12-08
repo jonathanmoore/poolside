@@ -54,7 +54,7 @@ struct SignInView: View {
                         }
                     }
                     if searched && found.isEmpty && !searching {
-                        Text("Nothing answered. Type the adapter's IP address below, or connect Away.")
+                        Text("Nothing answered. Type the adapter's IP address below, or sign in with Auto and your remote password.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

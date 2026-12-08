@@ -10,6 +10,7 @@ enum SLError: LocalizedError {
     case remoteUnavailable
     case cellularOff
     case notOnWiFi
+    case notFoundOnWiFi(String)
     case closed
 
     var errorDescription: String? {
@@ -21,7 +22,8 @@ enum SLError: LocalizedError {
         case .notFound: return "Couldn't find your pool controller."
         case .remoteUnavailable: return "Pentair's server doesn't know this system, or remote access is off."
         case .cellularOff: return "Poolside isn't allowed to use cellular data. In the Settings app, open Poolside and turn on Cellular Data."
-        case .notOnWiFi: return "You're not on WiFi. Set Connect to Auto or Away to reach your pool from here."
+        case .notOnWiFi: return "You're not on WiFi. Set Connect to Auto in Settings to reach your pool from here."
+        case .notFoundOnWiFi(let why): return "Couldn't find your adapter on this WiFi, and Pentair's server didn't work from here either. \(why) If you're home, check the adapter IP in Settings."
         case .closed: return "The connection closed."
         }
     }

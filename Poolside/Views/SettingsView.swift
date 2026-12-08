@@ -39,7 +39,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Connection")
                 } footer: {
-                    Text("Auto tries your home WiFi first, then Pentair's remote server.")
+                    Text("Auto uses your home WiFi when the adapter answers there, and Pentair's remote server everywhere else. Home WiFi only never uses Pentair's server.")
                 }
 
                 Section("Home WiFi") {

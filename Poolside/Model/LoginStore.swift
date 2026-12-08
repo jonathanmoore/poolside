@@ -1,15 +1,24 @@
 import Foundation
 import Security
 
+/// How Poolside reaches the adapter. There's no "remote only" choice: on home WiFi the
+/// adapter is always tried first, because many routers won't connect a phone on the home
+/// network to the house's own public address, which is where Pentair's server points.
 enum ConnectionMode: String, CaseIterable, Identifiable, Codable {
-    case auto, local, remote
+    case auto, local
     var id: String { rawValue }
     var label: String {
         switch self {
         case .auto: return "Auto"
-        case .local: return "Home WiFi"
-        case .remote: return "Away"
+        case .local: return "Home WiFi only"
         }
+    }
+
+    /// Older builds saved an "Away" mode as "remote". It reads back as Auto, which still goes
+    /// through Pentair whenever the phone is off WiFi.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = ConnectionMode(rawValue: raw) ?? .auto
     }
 }
 
